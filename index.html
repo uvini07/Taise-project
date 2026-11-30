@@ -1634,6 +1634,19 @@ footer{background:#320508;color:rgba(240,230,215,.72);}
 .pack-btn{border-color:rgba(161,129,94,.7);}
 .pack-btn:hover,.pack-card.featured .pack-btn{background:var(--gold);color:#3A0508;}
 
+/* ---- reservas encerradas: bilhete de esgotado + agradecimento ---- */
+.encerrado-msg{grid-column:1/-1;text-align:center;max-width:640px;margin:0 auto 34px;padding:28px 24px;border:1px dashed rgba(201,168,106,.6);border-radius:8px;background:rgba(240,230,215,.06);}
+.encerrado-msg .em-selo{display:inline-block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#E8B4B4;border:1px solid #E8B4B4;padding:4px 12px;border-radius:999px;margin-bottom:12px;}
+.encerrado-msg h3{font-size:26px;margin-bottom:10px;}
+.encerrado-msg p{opacity:.85;line-height:1.6;}
+.encerrado-msg .em-assina{font-style:italic;margin-top:10px;opacity:.7;}
+.esgotado-card{position:relative;overflow:hidden;}
+.esgotado-card > *:not(.bilhete-esgotado){opacity:.45;filter:grayscale(.5);}
+.esgotado-card .pack-btn{cursor:not-allowed;}
+.bilhete-esgotado{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);background:#7A0E16;color:#F6F1E7;padding:14px 30px;text-align:center;border:2px dashed rgba(246,241,231,.75);outline:6px solid #7A0E16;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:none;white-space:nowrap;}
+.bilhete-esgotado span{display:block;font-size:30px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;}
+.bilhete-esgotado small{display:block;font-size:12px;letter-spacing:.06em;margin-top:2px;}
+
 /* ---- pacotes ---- */
 .pack-card{background:rgba(240,230,215,.045);border-color:rgba(240,230,215,.18);border-radius:6px;}
 .pack-card:hover{border-color:rgba(161,129,94,.6);background:rgba(240,230,215,.07);}
@@ -3514,6 +3527,7 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
       </div>
       <button class="btn-solid btn-danger" id="ag-remover" style="padding:11px 20px;font-size:13px;margin-left:auto;">− Remover horário</button>
       <button class="btn-solid" id="ag-novo" style="padding:11px 20px;font-size:13px;">+ Criar horário</button>
+      <button class="btn-solid" id="ag-agendar-cliente" style="padding:11px 20px;font-size:13px;">+ Agendar cliente</button>
     </div>
 
     <div class="fin-grid">
@@ -3700,6 +3714,10 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
    Altere aqui nome, pacotes, preços, horários e contato.
 ========================================================= */
 const CONFIG = {
+  // Temporada encerrada: o site mostra os pacotes com selo de ESGOTADO e um
+  // agradecimento, e nenhum cliente consegue abrir o agendamento. So a Taise,
+  // logada no painel, agenda excecoes pelo botao "+ Agendar cliente" da Agenda.
+  reservasEncerradas: true,
   siteName: "Taise Foto",
   contact: { phone: "(11) 96038-2670", email: "tarufino@gmail.com", whatsapp: "5511960382670",
     // Dúvidas, orçamentos e contato em geral. O número acima fica só para as reservas.
@@ -5152,7 +5170,7 @@ function parcela5x(preco){
 // card próprio e continua no ar mesmo com os pacotes ocultos.
 const CTAS_AGENDAMENTO = ["hero-cta", "final-cta", "nav-cta"];
 function aplicarVisibilidadeCtas(){
-  const escondidos = pacotesEscondidos();
+  const escondidos = pacotesEscondidos() || CONFIG.reservasEncerradas;
   CTAS_AGENDAMENTO.forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.style.display = escondidos ? "none" : "";
@@ -5166,6 +5184,27 @@ function renderPackages(){
   if(pacotesEscondidos()){
     grid.innerHTML = "";
     renderVipCard();
+    return;
+  }
+  if(CONFIG.reservasEncerradas){
+    grid.innerHTML = `
+      <div class="encerrado-msg reveal">
+        <span class="em-selo">Agenda encerrada</span>
+        <h3>Obrigada pela preferência!</h3>
+        <p>Todas as vagas das sessões de Natal foram preenchidas. Agradeço de coração a cada família que escolheu viver esse momento comigo — nos vemos no estúdio!</p>
+        <p class="em-assina">Com carinho, Taise</p>
+      </div>
+      ${CONFIG.packages.map(p => `
+      <div class="pack-card reveal esgotado-card ${p.featured ? "featured":""}" aria-label="${p.name} esgotado">
+        <div class="pack-name">${p.name}</div>
+        <p class="pack-desc">${p.desc}</p>
+        <ul class="pack-benefits">
+          ${p.benefits.map(b=>`<li>${b}</li>`).join("")}
+        </ul>
+        <button class="pack-btn" disabled>Esgotado</button>
+        <div class="bilhete-esgotado" aria-hidden="true"><span>Esgotado</span><small>Obrigada pela preferência</small></div>
+      </div>`).join("")}`;
+    initReveal();
     return;
   }
   grid.innerHTML = CONFIG.packages.map(p => {
@@ -5244,7 +5283,7 @@ function renderVipCardInner(){
   const slot = document.getElementById("vip-card-slot");
   if(vipCountdownTimer){ clearInterval(vipCountdownTimer); vipCountdownTimer = null; }
 
-  if(!vipSettings.vipEnabled){ slot.innerHTML = ""; return; }
+  if(!vipSettings.vipEnabled || CONFIG.reservasEncerradas){ slot.innerHTML = ""; return; }
 
   const benefitsHtml = `
     <ul class="vip-benefits">
@@ -5634,6 +5673,10 @@ const bookBackdrop = document.getElementById("book-backdrop");
 // lotLabel e opcional: vem preenchido quando a pessoa clica direto no quadrado
 // de um lote no card do pacote, ja deixando o passo 1 pronto pra avancar.
 function openBooking(pkgId, lotLabel){
+  if(CONFIG.reservasEncerradas && !isAdmin){
+    showToast("As reservas estão encerradas. Obrigada pela preferência!", "error");
+    return;
+  }
   const pkg = pkgById(pkgId);
   let lot = null;
   const semana = lotLabel === "semana";
@@ -5661,6 +5704,10 @@ function openBooking(pkgId, lotLabel){
 // valor do 1º lote com desconto. Vale pra quem está vendo o card durante a
 // janela de 24h — não precisa já estar na lista de e-mails cadastrados.
 async function openVipBooking(pkgId){
+  if(CONFIG.reservasEncerradas && !isAdmin){
+    showToast("As reservas estão encerradas. Obrigada pela preferência!", "error");
+    return;
+  }
   if(!vipBenefitsActive()){
     showToast("O acesso VIP não está ativo no momento.", "error");
     return;
@@ -9083,6 +9130,8 @@ ligar("rmdata-cancelar", "click", agRmFechar);
 ligar("rmdata-backdrop", "click", (e)=>{ if(e.target.id === "rmdata-backdrop") agRmFechar(); });
 
 ligar("ag-novo", "click", ()=> agAbrirModal(null));
+// Excecao com as reservas encerradas: so a Taise, logada, abre o agendamento.
+ligar("ag-agendar-cliente", "click", ()=> openBooking(null));
 ligar("slot-salvar", "click", agCriarHorario);
 ligar("slot-close", "click", agFecharModal);
 ligar("slot-cancelar", "click", agFecharModal);
