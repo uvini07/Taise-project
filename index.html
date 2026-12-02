@@ -1317,7 +1317,13 @@ table.appt-table{width:100%;border-collapse:collapse;}
 .detail-panel .d-row{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(27,23,18,.08);font-size:14px;}
 .detail-panel .d-row:last-child{border-bottom:none;}
 .detail-panel .d-row .lbl{color:rgba(27,23,18,.5);}
-.detail-panel .d-row .val{font-weight:600;text-align:right;max-width:60%;}
+.detail-panel .d-row{gap:14px;}
+.detail-panel .d-row .lbl{flex:0 0 auto;}
+.detail-panel .d-row .val{font-weight:600;text-align:right;max-width:60%;min-width:0;overflow-wrap:anywhere;word-break:break-word;}
+.detail-panel .d-row .val a{overflow-wrap:anywhere;word-break:break-all;}
+/* e-mail longo empurrava o modal para o lado: trava a rolagem horizontal */
+#detail-backdrop .book-modal{overflow-x:hidden;max-width:min(460px,calc(100vw - 24px)) !important;}
+#detail-backdrop .book-modal *{max-width:100%;}
 .detail-actions{display:flex;gap:10px;margin-top:22px;}
 .detail-actions button{flex:1;justify-content:center;}
 /* ---------- REMANEJAR DATA/HORÁRIO ---------- */
