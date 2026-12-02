@@ -3318,6 +3318,10 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M2 10h20" stroke="currentColor" stroke-width="1.6"/><path d="M6 15h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           Pagamentos
         </button>
+        <button class="atb-tab" data-view="vip" role="tab" aria-selected="false" aria-controls="pane-vip">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          VIP
+        </button>
         <button class="atb-tab" data-view="financeiro" role="tab" aria-selected="false" aria-controls="pane-financeiro">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           Financeiro
@@ -3619,6 +3623,38 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
         <span id="pg-resumo" style="font-size:12.5px;color:rgba(27,23,18,.55);"></span>
       </div>
       <div class="pg-lista" id="pg-lista"></div>
+    </div>
+  </div>
+
+  <!-- ====================== GUIA VIP ======================
+       Só clientes da lista VIP (bilhete VIP ou e-mail/telefone inscrito) que
+       compraram, estão CONFIRMADAS e já pagaram (sinal ou quitado). -->
+  <div class="admin-body wrap admin-pane" id="pane-vip" role="tabpanel" aria-labelledby="admin-tabsbar">
+    <h1 class="admin-h1">Clientes VIP</h1>
+    <p class="admin-sub">Inscritas na lista VIP que compraram um pacote e estão confirmadas, com sinal pago ou quitado.</p>
+    <div class="fin-grid">
+      <div class="fin-card destaque">
+        <div class="fc-label">Compras VIP confirmadas</div>
+        <div class="fc-val" id="vipg-total">–</div>
+        <div class="fc-hint" id="vipg-total-hint">–</div>
+      </div>
+      <div class="fin-card">
+        <div class="fc-label">Quitadas</div>
+        <div class="fc-val" id="vipg-quitadas">–</div>
+        <div class="fc-hint">Pagamento completo</div>
+      </div>
+      <div class="fin-card">
+        <div class="fc-label">Só com sinal</div>
+        <div class="fc-val" id="vipg-sinal">–</div>
+        <div class="fc-hint" id="vipg-sinal-hint">–</div>
+      </div>
+    </div>
+    <div class="admin-panel">
+      <div class="ap-head">
+        <h3>Clientes VIP</h3>
+        <input class="search-input" id="vipg-busca" placeholder="Buscar cliente">
+      </div>
+      <div class="pg-lista" id="vipg-lista"></div>
     </div>
   </div>
 
@@ -6784,6 +6820,7 @@ async function refreshAdminData(silencioso){
   renderAgendaGuia();
   renderPagamentos();
   renderVipAdmin();
+  renderGuiaVip();
   renderFinanceiro();
   // O painel de mensagens so se liga uma vez; depois so refaz a lista.
   if(!msgIniciado){ msgIniciado = true; initMensagens(); } else { renderMensagens(); }
@@ -7500,6 +7537,7 @@ function trocarGuiaAdmin(nome){
   if(nome === "agenda") renderAgendaGuia();
   if(nome === "pagamentos") renderPagamentos();
   if(nome === "financeiro") renderFinanceiro();
+  if(nome === "vip") renderGuiaVip();
   salvarGuia(nome);
   window.scrollTo(0,0);
 }
@@ -8740,7 +8778,61 @@ async function pgGravar(pago){
     ? (marco === "sinal" ? "Sinal registrado." : "Pedido marcado como quitado.")
     : "Marcação desfeita.", "success");
   renderPagamentos();
+  renderGuiaVip();
 }
+
+/* ---------- GUIA VIP ---------- */
+let vipgBusca = "";
+function clientesVipConfirmadas(){
+  return (appointmentsCache || []).filter(a =>
+    a.status === "confirmado" && ehClienteVip(a) && pgSituacaoDe(a) !== "aberto"
+  ).sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time));
+}
+function renderGuiaVip(){
+  const wrap = document.getElementById("vipg-lista");
+  if(!wrap) return;
+  const todas = clientesVipConfirmadas();
+  const quitadas = todas.filter(a => pgSituacaoDe(a) === "quitado").length;
+  const sinal = todas.length - quitadas;
+  const falta = todas.reduce((s,a)=> s + Math.max(0, pgTotalDe(a) - pgRecebido(a)), 0);
+  pgTexto("vipg-total", String(todas.length));
+  pgTexto("vipg-total-hint", pgValor(todas.reduce((s,a)=> s + pgRecebido(a), 0)) + " já recebido");
+  pgTexto("vipg-quitadas", String(quitadas));
+  pgTexto("vipg-sinal", String(sinal));
+  pgTexto("vipg-sinal-hint", "Falta receber " + pgValor(falta));
+
+  const q = vipgBusca.toLowerCase();
+  const lista = q ? todas.filter(a => ((a.name||"")+" "+(a.phone||"")+" "+(a.email||"")).toLowerCase().includes(q)) : todas;
+  if(!lista.length){
+    wrap.innerHTML = `<div class="empty-state"><h4>${todas.length ? "Nenhuma cliente nessa busca" : "Nenhuma compra VIP confirmada e paga ainda"}</h4></div>`;
+    return;
+  }
+  wrap.innerHTML = lista.map(a=>{
+    const total = pgTotalDe(a), rec = pgRecebido(a);
+    const selo = pgSituacaoDe(a) === "quitado" ? '<span class="pg-selo quitado">Quitado</span>' : '<span class="pg-selo sinal">Sinal pago</span>';
+    const como = ehAgendamentoVip(a) ? "Bilhete VIP" : "Lista VIP · lote " + escapeHtml(a.lot || "—");
+    return `<div class="pg-item">
+      <div class="pg-quem">
+        <b><span class="vip-star">&#9733;</span> ${escapeHtml(a.name || "Cliente")}</b>
+        <span>${fmtDateBR(a.date)} às ${a.time} · ${escapeHtml(a.package || "—")} · ${como}</span>
+        ${selo}
+      </div>
+      <div class="pg-valores">
+        <div class="pg-val"><div class="pv-lbl">Total</div><div class="pv-num">${pgValor(total)}</div></div>
+        <div class="pg-val recebido"><div class="pv-lbl">Recebido</div><div class="pv-num">${pgValor(rec)}</div></div>
+        <div class="pg-val falta"><div class="pv-lbl">Falta</div><div class="pv-num">${pgValor(Math.max(0, total - rec))}</div></div>
+      </div>
+      <div class="pg-acoes">
+        <button class="pg-btn" data-ver="${a.id}" title="Ver o pedido">Ver</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+ligar("vipg-busca", "input", (e)=>{ vipgBusca = e.target.value.trim(); renderGuiaVip(); });
+ligar("vipg-lista", "click", (e)=>{
+  const ver = e.target.closest("[data-ver]");
+  if(ver) openDetail(ver.dataset.ver);
+});
 
 ligar("pay-close", "click", pgFecharModal);
 ligar("pay-backdrop", "click", (e)=>{ if(e.target.id === "pay-backdrop") pgFecharModal(); });
