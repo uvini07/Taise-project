@@ -166,6 +166,7 @@
         // (sinal ou quitado) de quem só reservou e ainda não pagou nada.
         compras_vip: ativos().filter(compraVip).sort(ordem).slice(0, 60).map(a => ({
           cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "",
+          pedido_feito_em: typeof quandoPedidoFeito === "function" ? quandoPedidoFeito(a) : (a.createdAt || ""),
           lote: a.lot || "", como: loteVip(a) ? "bilhete VIP" : "lista VIP",
           pagamento: PAG[pgSituacaoDe(a)], ja_pagou: pgSituacaoDe(a) !== "aberto",
           total: brl(pgTotalDe(a)), recebido: brl(pgRecebido(a)), whatsapp: a.phone || "",
