@@ -66,11 +66,13 @@
   // Compra VIP = pedido gravado com lote "VIP" (mesma regra do painel).
   const loteVip = (a) => String(a && a.lot || "").trim().toUpperCase() === "VIP";
   // Compra VIP = lote "VIP" OU cliente da lista VIP (e-mail/telefone do pedido).
-  const compraVip = (a) => loteVip(a) || naListaVip(a);
+  // Só é VIP quem comprou dentro da janela de 24h (mesma regra da aba VIP).
+  const compraVip = (a) => typeof ehClienteVip === "function" ? ehClienteVip(a) : loteVip(a);
   const vipDe = (a) => loteVip(a)
     ? "Sim — comprou pelo bilhete VIP (lote VIP)"
-    : naListaVip(a) ? "Sim — cliente da lista VIP (pedido gravado com outro lote)" : "Não";
-  const ehVip = (a) => vipDe(a) !== "Não";
+    : compraVip(a) ? "Sim — da lista VIP, comprou dentro do prazo VIP (01 e 02/10)"
+    : naListaVip(a) ? "Não — está na lista VIP, mas comprou fora do prazo (sem brindes)" : "Não";
+  const ehVip = (a) => compraVip(a);
   const resumo = (a) => ({
     cliente_vip: vipDe(a),
     data: a.date, hora: a.time, cliente: a.name || "", pacote: a.package || "", lote: a.lot || "",

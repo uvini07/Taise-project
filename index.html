@@ -3637,7 +3637,7 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
        compraram, estão CONFIRMADAS e já pagaram (sinal ou quitado). -->
   <div class="admin-body wrap admin-pane" id="pane-vip" role="tabpanel" aria-labelledby="admin-tabsbar">
     <h1 class="admin-h1">Clientes VIP</h1>
-    <p class="admin-sub">Inscritas na lista VIP que compraram um pacote e estão confirmadas, com sinal pago ou quitado.</p>
+    <p class="admin-sub">Inscritas na lista VIP que compraram <b>dentro do prazo VIP (01 e 02/10)</b> e estão confirmadas, com sinal pago ou quitado. Só elas recebem os brindes.</p>
     <div class="fin-grid">
       <div class="fin-card destaque">
         <div class="fc-label">Compras VIP confirmadas</div>
@@ -3896,7 +3896,11 @@ const CONFIG = {
   // vagasCompra = quantos ensaios podem ser FECHADOS pela lista VIP. Nao tem
   // relacao com maxSignups (quantos podem se cadastrar): valem os primeiros
   // que comprarem. O valor real fica no painel admin; este e so o padrao.
-  vip: { maxSignups: 20, freePhotos: 10, benefitsWindowHours: 24, discountPercent: 10, vagasCompra: 20 }
+  vip: {
+    // Janela em que a compra VIP valeu (lista VIP durou 24h, dias 1 e 2/10).
+    // So conta como VIP (brindes) quem da lista COMPROU dentro desse prazo.
+    compraDe: "2026-10-01T00:00:00-03:00", compraAte: "2026-10-02T23:59:59-03:00",
+    maxSignups: 20, freePhotos: 10, benefitsWindowHours: 24, discountPercent: 10, vagasCompra: 20 }
 };
 
 /* ---- Fotos do site (arquivos na mesma pasta do index.html) ----
@@ -7253,8 +7257,16 @@ function ehAgendamentoVip(a){
 // Cliente VIP no painel: comprou pelo bilhete VIP (lote "VIP") OU o e-mail ou
 // telefone do pedido esta na lista VIP (comprou VIP, mas o pedido ficou
 // gravado com outro lote).
+function compraNaJanelaVip(a){
+  const t = Date.parse(a && a.createdAt || "");
+  if(isNaN(t)) return false;
+  return t >= Date.parse(CONFIG.vip.compraDe) && t <= Date.parse(CONFIG.vip.compraAte);
+}
 function ehClienteVip(a){
+  // Lote "VIP" so existia durante a janela: sempre conta.
   if(ehAgendamentoVip(a)) return true;
+  // Da lista VIP, mas so vale se comprou dentro do prazo de 24h.
+  if(!compraNaJanelaVip(a)) return false;
   try{ return !!(a && (vipFindMember(a.email) || vipFindMember(a.phone))); }
   catch(e){ return false; }
 }
@@ -9336,6 +9348,6 @@ ligar("vip-expandir", "click", ()=>{
   b.textContent = abrir ? "Recolher" : "Mostrar tudo";
 });
 </script>
-<script src="polaroidy.js?v=20261202b"></script>
+<script src="polaroidy.js?v=20261202c"></script>
 </body>
 </html>
