@@ -57,7 +57,18 @@
   const ordem = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
   const SITUACAO = { pendente: "Aguardando confirmação", confirmado: "Confirmado", cancelado: "Cancelado" };
   const PAG = { aberto: "Sem pagamento", sinal: "Sinal pago", quitado: "Quitado" };
+  // VIP: agendou pelo bilhete VIP (lote "VIP", com desconto) ou só está
+  // inscrita na lista VIP (pelo e-mail ou telefone do pedido).
+  const naListaVip = (a) => {
+    try { return typeof vipFindMember === "function" && !!(vipFindMember(a.email) || vipFindMember(a.phone)); }
+    catch (e) { return false; }
+  };
+  const vipDe = (a) => (typeof ehAgendamentoVip === "function" && ehAgendamentoVip(a))
+    ? "Sim — agendou pelo VIP (com desconto)"
+    : naListaVip(a) ? "Está na lista VIP, mas agendou sem o desconto VIP" : "Não";
+  const ehVip = (a) => vipDe(a) !== "Não";
   const resumo = (a) => ({
+    cliente_vip: vipDe(a),
     data: a.date, hora: a.time, cliente: a.name || "", pacote: a.package || "", lote: a.lot || "",
     situacao: SITUACAO[a.status] || a.status, pagamento: PAG[pgSituacaoDe(a)],
     total: brl(pgTotalDe(a)), recebido: brl(pgRecebido(a)), whatsapp: a.phone || "",
@@ -138,7 +149,13 @@
     },
     lista_vip() {
       const s = vipSettings || {};
-      return { forModel: { vip_ligado: !!s.vipEnabled, lancado: !!s.vipLaunchAt, inscritos: (vipSignups || []).length || vipCount || 0 } };
+      const vips = ativos().filter(ehVip).sort(ordem);
+      return { forModel: {
+        vip_ligado: !!s.vipEnabled, lancado: !!s.vipLaunchAt, inscritos: (vipSignups || []).length || vipCount || 0,
+        clientes_vip_agendadas: vips.length,
+        clientes_nao_vip_agendadas: ativos().length - vips.length,
+        agendamentos_vip: vips.slice(0, 60).map(a => ({ cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "", vip: vipDe(a) })),
+      } };
     },
     mensagem_whatsapp({ cliente, tipo }) {
       const l = ativos().filter(a => mesmoNome(a.name, cliente)).sort(ordem);
