@@ -165,6 +165,17 @@
         agendamentos_vip: vips.slice(0, 60).map(a => ({ cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "", vip: vipDe(a) })),
       } };
     },
+    // "Me envia por WhatsApp": o texto vai para o WhatsApp da própria Taíse
+    // (número de reservas do CONFIG). Ela toca no botão e o WhatsApp abre com
+    // a conversa dela mesma e o texto pronto.
+    enviar_para_mim({ texto }) {
+      const t = String(texto || "").trim();
+      const numero = (CONFIG.contact && CONFIG.contact.whatsapp) || "";
+      if (!t) return { forModel: { ok: false, motivo: "Nada para enviar." } };
+      if (!numero) return { forModel: { ok: false, motivo: "O número de WhatsApp da Taíse não está configurado." } };
+      return { forModel: { ok: true, observacao: "O botão 'Enviar para o meu WhatsApp' aparece abaixo da resposta." },
+        ui: { links: [{ label: "Enviar para o meu WhatsApp", href: zap(numero, t.slice(0, 3500)) }] } };
+    },
     mensagem_whatsapp({ cliente, tipo }) {
       const l = ativos().filter(a => mesmoNome(a.name, cliente)).sort(ordem);
       if (!l.length) return { forModel: { ok: false, motivo: "Cliente não encontrada na agenda." } };
