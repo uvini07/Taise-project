@@ -154,6 +154,14 @@
         vip_ligado: !!s.vipEnabled, lancado: !!s.vipLaunchAt, inscritos: (vipSignups || []).length || vipCount || 0,
         clientes_vip_agendadas: vips.length,
         clientes_nao_vip_agendadas: ativos().length - vips.length,
+        // Compra VIP = agendou pelo bilhete VIP (desconto). Separa quem já pagou
+        // (sinal ou quitado) de quem só reservou e ainda não pagou nada.
+        compras_vip: vips.filter(a => ehAgendamentoVip(a)).slice(0, 60).map(a => ({
+          cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "",
+          pagamento: PAG[pgSituacaoDe(a)], ja_pagou: pgSituacaoDe(a) !== "aberto",
+          total: brl(pgTotalDe(a)), recebido: brl(pgRecebido(a)), whatsapp: a.phone || "",
+        })),
+        vips_que_ja_pagaram: vips.filter(a => ehAgendamentoVip(a) && pgSituacaoDe(a) !== "aberto").length,
         agendamentos_vip: vips.slice(0, 60).map(a => ({ cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "", vip: vipDe(a) })),
       } };
     },
