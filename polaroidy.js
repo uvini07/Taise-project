@@ -63,7 +63,9 @@
     try { return typeof vipFindMember === "function" && !!(vipFindMember(a.email) || vipFindMember(a.phone)); }
     catch (e) { return false; }
   };
-  const vipDe = (a) => (typeof ehAgendamentoVip === "function" && ehAgendamentoVip(a))
+  // Compra VIP = pedido gravado com lote "VIP" (mesma regra do painel).
+  const compraVip = (a) => String(a && a.lot || "").trim().toUpperCase() === "VIP";
+  const vipDe = (a) => compraVip(a)
     ? "Sim — agendou pelo VIP (com desconto)"
     : naListaVip(a) ? "Está na lista VIP, mas agendou sem o desconto VIP" : "Não";
   const ehVip = (a) => vipDe(a) !== "Não";
@@ -151,17 +153,19 @@
       const s = vipSettings || {};
       const vips = ativos().filter(ehVip).sort(ordem);
       return { forModel: {
+        aviso: "vip_ligado e lancado dizem só se o cadastro/bilhete VIP está aberto AGORA. As compras VIP já feitas estão em compras_vip, independente disso.",
+        total_compras_vip: ativos().filter(compraVip).length,
         vip_ligado: !!s.vipEnabled, lancado: !!s.vipLaunchAt, inscritos: (vipSignups || []).length || vipCount || 0,
         clientes_vip_agendadas: vips.length,
         clientes_nao_vip_agendadas: ativos().length - vips.length,
         // Compra VIP = agendou pelo bilhete VIP (desconto). Separa quem já pagou
         // (sinal ou quitado) de quem só reservou e ainda não pagou nada.
-        compras_vip: vips.filter(a => ehAgendamentoVip(a)).slice(0, 60).map(a => ({
+        compras_vip: ativos().filter(compraVip).sort(ordem).slice(0, 60).map(a => ({
           cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "",
           pagamento: PAG[pgSituacaoDe(a)], ja_pagou: pgSituacaoDe(a) !== "aberto",
           total: brl(pgTotalDe(a)), recebido: brl(pgRecebido(a)), whatsapp: a.phone || "",
         })),
-        vips_que_ja_pagaram: vips.filter(a => ehAgendamentoVip(a) && pgSituacaoDe(a) !== "aberto").length,
+        vips_que_ja_pagaram: ativos().filter(a => compraVip(a) && pgSituacaoDe(a) !== "aberto").length,
         agendamentos_vip: vips.slice(0, 60).map(a => ({ cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "", vip: vipDe(a) })),
       } };
     },
