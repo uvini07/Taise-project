@@ -7192,8 +7192,8 @@ function getFilteredAppointments(){
     if(adminFilters.status && a.status !== adminFilters.status) return false;
     if(adminFilters.pkg && a.package !== adminFilters.pkg) return false;
     if(adminFilters.date && a.date !== adminFilters.date) return false;
-    if(adminFilters.vip === "vip" && !ehAgendamentoVip(a)) return false;
-    if(adminFilters.vip === "naovip" && ehAgendamentoVip(a)) return false;
+    if(adminFilters.vip === "vip" && !ehClienteVip(a)) return false;
+    if(adminFilters.vip === "naovip" && ehClienteVip(a)) return false;
     if(adminFilters.search){
       const s = adminFilters.search.toLowerCase();
       const hay = (a.name+" "+a.phone+" "+a.email).toLowerCase();
@@ -7206,6 +7206,14 @@ function getFilteredAppointments(){
 // Agendamento feito pela Lista VIP — o lote fica gravado como "VIP".
 function ehAgendamentoVip(a){
   return String(a && a.lot || "").trim().toUpperCase() === "VIP";
+}
+// Cliente VIP no painel: comprou pelo bilhete VIP (lote "VIP") OU o e-mail ou
+// telefone do pedido esta na lista VIP (comprou VIP, mas o pedido ficou
+// gravado com outro lote).
+function ehClienteVip(a){
+  if(ehAgendamentoVip(a)) return true;
+  try{ return !!(a && (vipFindMember(a.email) || vipFindMember(a.phone))); }
+  catch(e){ return false; }
 }
 
 function renderTable(){
@@ -9230,6 +9238,6 @@ ligar("vip-expandir", "click", ()=>{
   b.textContent = abrir ? "Recolher" : "Mostrar tudo";
 });
 </script>
-<script src="polaroidy.js?v=20261202"></script>
+<script src="polaroidy.js?v=20261202b"></script>
 </body>
 </html>

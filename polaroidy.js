@@ -64,10 +64,12 @@
     catch (e) { return false; }
   };
   // Compra VIP = pedido gravado com lote "VIP" (mesma regra do painel).
-  const compraVip = (a) => String(a && a.lot || "").trim().toUpperCase() === "VIP";
-  const vipDe = (a) => compraVip(a)
-    ? "Sim — agendou pelo VIP (com desconto)"
-    : naListaVip(a) ? "Está na lista VIP, mas agendou sem o desconto VIP" : "Não";
+  const loteVip = (a) => String(a && a.lot || "").trim().toUpperCase() === "VIP";
+  // Compra VIP = lote "VIP" OU cliente da lista VIP (e-mail/telefone do pedido).
+  const compraVip = (a) => loteVip(a) || naListaVip(a);
+  const vipDe = (a) => loteVip(a)
+    ? "Sim — comprou pelo bilhete VIP (lote VIP)"
+    : naListaVip(a) ? "Sim — cliente da lista VIP (pedido gravado com outro lote)" : "Não";
   const ehVip = (a) => vipDe(a) !== "Não";
   const resumo = (a) => ({
     cliente_vip: vipDe(a),
@@ -162,6 +164,7 @@
         // (sinal ou quitado) de quem só reservou e ainda não pagou nada.
         compras_vip: ativos().filter(compraVip).sort(ordem).slice(0, 60).map(a => ({
           cliente: a.name || "", data: a.date, hora: a.time, pacote: a.package || "",
+          lote: a.lot || "", como: loteVip(a) ? "bilhete VIP" : "lista VIP",
           pagamento: PAG[pgSituacaoDe(a)], ja_pagou: pgSituacaoDe(a) !== "aberto",
           total: brl(pgTotalDe(a)), recebido: brl(pgRecebido(a)), whatsapp: a.phone || "",
         })),
