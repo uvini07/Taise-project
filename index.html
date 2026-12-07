@@ -3767,7 +3767,9 @@ const CONFIG = {
   // Temporada encerrada: o site mostra os pacotes com selo de ESGOTADO e um
   // agradecimento, e nenhum cliente consegue abrir o agendamento. So a Taise,
   // logada no painel, agenda excecoes pelo botao "+ Agendar cliente" da Agenda.
-  reservasEncerradas: true,
+  reservasEncerradas: false,
+  // "Agenda na semana" (valor fixo de segunda a sexta). Desligada: so restam 19 e 20/12.
+  agendaSemana: false,
   siteName: "Taise Foto",
   contact: { phone: "(11) 96038-2670", email: "tarufino@gmail.com", whatsapp: "5511960382670",
     // Dúvidas, orçamentos e contato em geral. O número acima fica só para as reservas.
@@ -3793,6 +3795,7 @@ const CONFIG = {
     {
       id: "familia",
       name: "Pacote Família",
+      oculto: true,         // fora do site (so o Premium esta a venda); fica aqui pelo historico
       entrada: 50,          // % pago na reserva; o restante no dia do ensaio
       inclusos: [],         // itens da lista "adicionais" que já vêm no pacote
       desc: "O essencial para registrar o Natal em família com leveza.",
@@ -3810,21 +3813,23 @@ const CONFIG = {
       id: "premium",
       name: "Natal Premium",
       entrada: 30,
-      inclusos: ["teaser"],
+      inclusos: [],
       desc: "Nosso pacote mais escolhido, com mais tempo e mais fotos.",
       duracaoMin: 45,
-      price: "R$ 650,00",
-      benefits: ["Todas as melhores fotos", "45 minutos de sessão", "1 troca de look", "1 cenário", "1 clipe emocionante da sessão", "Avós inclusos"],
+      price: "R$ 690,00",
+      benefits: ["100 fotos", "45 minutos de sessão", "1 troca de look"],
       featured: true,
       lots: [
         { label: "1º Lote", start: "2026-11-01", end: "2026-11-14", price: "R$ 650,00", vagas: 20, esgotado: true },
         { label: "2º Lote", start: "2026-11-15", end: "2026-11-30", price: "R$ 700,00", vagas: 40, esgotado: true },
-        { label: "3º Lote", start: "2026-12-01", end: "2026-12-20", price: "R$ 750,00", vagas: null }
+        { label: "3º Lote", start: "2026-12-01", end: "2026-12-18", price: "R$ 750,00", vagas: null, esgotado: true },
+        { label: "Últimas vagas", start: "2026-12-19", end: "2026-12-20", price: "R$ 690,00", vagas: 6 }
       ]
     },
     {
       id: "luxo",
       name: "Natal Luxo",
+      oculto: true,
       entrada: 30,
       inclusos: ["box","teaser","cenario"],
       desc: "A experiência de Natal completa, com tempo estendido e recordações impressas.",
@@ -3873,10 +3878,11 @@ const CONFIG = {
     "2026-12-01": ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"],
     "2026-12-05": ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"],
     "2026-12-06": ["09:00","10:00","11:00","14:00","15:00","16:00","17:00"],
-    "2026-12-12": ["09:00","10:00","11:00","13:00","14:00","15:00"],
-    "2026-12-13": ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"],
-    "2026-12-19": ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"],
-    "2026-12-20": ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"],
+    "2026-12-12": [],
+    "2026-12-13": [],
+    // Ultimas vagas (so Premium): sabado 19 e domingo 20
+    "2026-12-19": ["13:35","15:35","17:00"],
+    "2026-12-20": ["10:35","14:35","17:00"],
   },
   availableTimes: ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"], // usado apenas como fallback/legado
   maxSessionsPerDay: null, // defina um número para limitar sessões/dia; null = sem limite adicional além dos horários
@@ -4595,6 +4601,8 @@ function fmtDateLong(iso){
   return d.toLocaleDateString("pt-BR",{ weekday:"long", day:"2-digit", month:"long" });
 }
 function uid(){ return "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+// Pacotes que aparecem para a cliente (os marcados "oculto" ficam so no painel)
+function pacotesVisiveis(){ return CONFIG.packages.filter(p => !p.oculto); }
 function pkgById(id){ return CONFIG.packages.find(p=>p.id===id); }
 
 /* =========================================================
@@ -5248,7 +5256,7 @@ function renderPackages(){
         <p>Todas as vagas das sessões de Natal foram preenchidas. Agradeço de coração a cada família que escolheu viver esse momento comigo — nos vemos no estúdio!</p>
         <p class="em-assina">Com carinho, Taise</p>
       </div>
-      ${CONFIG.packages.map(p => `
+      ${pacotesVisiveis().map(p => `
       <div class="pack-card reveal esgotado-card ${p.featured ? "featured":""}" aria-label="${p.name} esgotado">
         <div class="pack-name">${p.name}</div>
         <p class="pack-desc">${p.desc}</p>
@@ -5261,7 +5269,7 @@ function renderPackages(){
     initReveal();
     return;
   }
-  grid.innerHTML = CONFIG.packages.map(p => {
+  grid.innerHTML = pacotesVisiveis().map(p => {
     const activeLot = getActiveLot(p);
     return `
     <div class="pack-card reveal ${p.featured ? "featured":""}">
@@ -5287,7 +5295,7 @@ function renderPackages(){
             ${soldOut ? "" : `<span class="plb-cta">Toque para agendar neste lote →</span>`}
           </div>`;
         }).join("")}
-        ${(()=>{ const fixo = p.lots[0].price; return `
+        ${!CONFIG.agendaSemana ? "" : (()=>{ const fixo = p.lots[0].price; return `
           <div class="pack-lot-box clickable" data-pkg="${p.id}" data-lot="semana" role="button" tabindex="0" aria-label="Agendar ${p.name} na semana por ${fixo}">
             <div class="plb-top"><span class="plb-label">Agenda na semana</span><span class="plb-price">${fixo}</span></div>
             <span class="plb-period">Valor fixo · segunda a sexta</span>
@@ -5514,7 +5522,7 @@ function vipRenderTickets(){
       ? "Restam " + restam + " de " + vagasVipCompra() + " vagas · por ordem de chegada"
       : "Vagas VIP esgotadas — todas as " + vagasVipCompra() + " já foram fechadas.";
   }
-  box.innerHTML = CONFIG.packages.map(p=>`
+  box.innerHTML = pacotesVisiveis().map(p=>`
       <div class="vip-ticket">
         <div class="vt-name">${p.name}</div>
         <p class="vt-desc">${p.desc}</p>
@@ -5810,7 +5818,7 @@ ligar("mob-agendar", "click", ()=>{ mobileMenu.classList.remove("open"); openBoo
 
 function renderPkgChoices(){
   const wrap = document.getElementById("pkg-choices");
-  wrap.innerHTML = CONFIG.packages.map(p=>`
+  wrap.innerHTML = pacotesVisiveis().map(p=>`
     <div class="pkg-choice ${booking.packageId===p.id ? "selected":""}" data-pkg="${p.id}">
       <div><div class="pname">${p.name}</div><div style="font-size:12.5px;color:rgba(27,23,18,.5);margin-top:3px;">${p.desc}</div></div>
       <div class="pprice">${p.price}</div>
@@ -5846,11 +5854,11 @@ function renderLotChoices(){
       <div class="lperiod">${fmtLotPeriod(l)}</div></div>
       ${soldOut ? `<div class="lvagas">Esgotado</div>` : ""}
     </div>`;
-  }).join("") + `
+  }).join("") + (!CONFIG.agendaSemana ? "" : `
     <div class="lot-choice ${booking.semana ? "selected":""}" data-lot="semana">
       <div><div class="lname">Agenda na semana <span class="lprice">${p.lots[0].price}</span></div>
       <div class="lperiod">Valor fixo · segunda a sexta · a partir de ${fmtDateBR(semanaPrimeiraData())}</div></div>
-    </div>`;
+    </div>`);
   wrap.querySelectorAll(".lot-choice:not(.disabled)").forEach(el=>{
     el.addEventListener("click", ()=>{
       booking.semana = el.dataset.lot === "semana";
