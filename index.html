@@ -3826,7 +3826,7 @@ const CONFIG = {
         { label: "1º Lote", start: "2026-11-01", end: "2026-11-14", price: "R$ 650,00", vagas: 20, esgotado: true },
         { label: "2º Lote", start: "2026-11-15", end: "2026-11-30", price: "R$ 700,00", vagas: 40, esgotado: true },
         { label: "3º Lote", start: "2026-12-01", end: "2026-12-18", price: "R$ 750,00", vagas: null, esgotado: true },
-        { label: "Últimas vagas", start: "2026-12-19", end: "2026-12-20", price: "R$ 690,00", vagas: 6 }
+        { label: "Últimas vagas", start: "2026-12-19", end: "2026-12-20", price: "R$ 690,00", vagas: 5 }
       ]
     },
     {
@@ -5304,7 +5304,7 @@ function renderPackages(){
             <div class="plb-top"><span class="plb-label">${l.label}</span><span class="plb-price">${l.price}</span></div>
             <span class="plb-parcela">${parcela5x(l.price)}</span>
             <span class="plb-period">${fmtLotPeriod(l)}</span>
-            ${soldOut ? `<span class="plb-vagas">Esgotado</span>` : ""}
+            ${soldOut ? `<span class="plb-vagas">Esgotado</span>` : (rem!=null ? `<span class="plb-vagas">Restam apenas ${rem} ${rem===1?"vaga":"vagas"}</span>` : "")}
             ${soldOut ? "" : `<span class="plb-cta">Toque para agendar neste lote →</span>`}
           </div>`;
         }).join("")}
