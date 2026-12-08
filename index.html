@@ -3444,6 +3444,20 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
           </div>
         </div>
 
+        <div style="border-top:1px solid rgba(27,23,18,.1);margin-top:16px;padding-top:16px;" id="uv-bloco">
+          <p style="font-size:13px;color:rgba(27,23,18,.6);margin:0 0 12px;max-width:640px;">
+            <b style="color:rgba(27,23,18,.8);">Últimas vagas</b> — libera ou fecha o lote <span id="uv-lote"></span>. Escolha quantas vagas no total; o site mostra "Restam apenas X vagas" e desconta sozinho a cada agendamento.
+          </p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:13px;display:flex;align-items:center;gap:8px;">Vagas
+              <input type="number" id="uv-qtd" min="0" max="50" step="1" style="width:72px;padding:8px 10px;font-size:14px;border:1px solid rgba(27,23,18,.2);border-radius:4px;">
+            </label>
+            <button class="btn-outline" id="uv-btn" style="padding:10px 18px;font-size:12.5px;">Liberar últimas vagas</button>
+            <button class="btn-outline" id="uv-salvar" style="padding:10px 18px;font-size:12.5px;display:none;">Salvar quantidade</button>
+            <span id="uv-status" style="font-size:12.5px;color:rgba(27,23,18,.55);"></span>
+          </div>
+        </div>
+
         <div id="vip-signups-list" style="margin-top:18px;"></div>
       </div>
     </div>
@@ -3833,7 +3847,7 @@ const CONFIG = {
         { label: "1º Lote", start: "2026-11-01", end: "2026-11-14", price: "R$ 650,00", vagas: 20, esgotado: true },
         { label: "2º Lote", start: "2026-11-15", end: "2026-11-30", price: "R$ 700,00", vagas: 40, esgotado: true },
         { label: "3º Lote", start: "2026-12-01", end: "2026-12-18", price: "R$ 750,00", vagas: null, esgotado: true },
-        { label: "Últimas vagas", start: "2026-12-19", end: "2026-12-20", price: "R$ 690,00", vagas: 5, esgotado: true }  // esgotado por enquanto; para liberar, apague o "esgotado: true"
+        { label: "Últimas vagas", start: "2026-12-19", end: "2026-12-20", price: "R$ 690,00", vagas: 5, esgotado: true, painel: true }  // aberto/fechado e quantidade vem do painel (Ultimas vagas)
       ]
     },
     {
@@ -4144,9 +4158,27 @@ async function lerConfigVip(){
     signupOpen: typeof d.signupOpen === "boolean" ? d.signupOpen : !d.vipLaunchAt,
     siteBlocked: !!d.siteBlocked,
     packagesHidden: !!d.packagesHidden,
+    ultimasVagas: aplicarUltimasVagas(d),
     vipVagasCompra: (typeof d.vipVagasCompra === "number" && d.vipVagasCompra >= 0)
       ? d.vipVagasCompra : CONFIG.vip.vagasCompra
   };
+}
+/* ---- Ultimas vagas (controladas pelo painel) ----
+   O lote marcado com "painel: true" abre/fecha e tem a quantidade de vagas
+   definida pela Taise no painel (config/vip: ultimasVagasAberto/Qtd). */
+function loteDoPainel(){
+  for(const p of CONFIG.packages){
+    const l = (p.lots||[]).find(x => x.painel);
+    if(l) return { pkg:p, lot:l };
+  }
+  return null;
+}
+function aplicarUltimasVagas(d){
+  const alvo = loteDoPainel();
+  if(!alvo) return null;
+  if(typeof d.ultimasVagasAberto === "boolean") alvo.lot.esgotado = !d.ultimasVagasAberto;
+  if(typeof d.ultimasVagasQtd === "number" && d.ultimasVagasQtd >= 0) alvo.lot.vagas = d.ultimasVagasQtd;
+  return { aberto: !alvo.lot.esgotado, qtd: alvo.lot.vagas };
 }
 async function lerContadorVip(){
   const doc = await DOC_CONTADOR_VIP.get();
@@ -4556,6 +4588,12 @@ async function firebaseApi(payload){
 
   if(acao === "siteBlockToggle"){
     await DOC_CONFIG_VIP.set({ siteBlocked: !!payload.blocked }, { merge:true });
+    return { ok:true, settings: await lerConfigVip() };
+  }
+
+  if(acao === "ultimasVagasSet"){
+    const qtd = Math.max(0, Math.min(50, parseInt(payload.qtd, 10) || 0));
+    await DOC_CONFIG_VIP.set({ ultimasVagasAberto: !!payload.aberto, ultimasVagasQtd: qtd }, { merge:true });
     return { ok:true, settings: await lerConfigVip() };
   }
 
@@ -7006,6 +7044,8 @@ function renderVipAdmin(){
     ? "Cadastro aberto — a página de inscrição está no ar."
     : "Cadastro fechado — a página mostra \"inscrições encerradas\".";
 
+  renderUltimasVagasAdmin();
+
   const pkgBtn = document.getElementById("packages-btn");
   const pkgStatus = document.getElementById("packages-status");
   const escondidos = pacotesEscondidos();
@@ -7128,6 +7168,51 @@ ligar("vip-reset-btn", "click", async ()=>{
   renderVipAdmin();
   renderVipCard();
 });
+
+function renderUltimasVagasAdmin(){
+  const bloco = document.getElementById("uv-bloco");
+  const alvo = loteDoPainel();
+  if(!bloco) return;
+  if(!alvo){ bloco.style.display = "none"; return; }
+  const { pkg, lot } = alvo;
+  const aberto = !lot.esgotado;
+  const usadas = countLotBookings(pkg.name, lot.label);
+  const inp = document.getElementById("uv-qtd");
+  if(document.activeElement !== inp) inp.value = lot.vagas == null ? "" : lot.vagas;
+  document.getElementById("uv-lote").textContent = "“" + lot.label + "” do " + pkg.name + " (" + lot.price + ", " + fmtLotPeriod(lot) + ")";
+  const btn = document.getElementById("uv-btn");
+  btn.disabled = false;
+  btn.textContent = aberto ? "Fechar (mostrar esgotado)" : "Liberar últimas vagas";
+  btn.classList.toggle("btn-danger", aberto);
+  document.getElementById("uv-salvar").style.display = aberto ? "" : "none";
+  const restam = Math.max(0, (lot.vagas||0) - usadas);
+  document.getElementById("uv-status").textContent = aberto
+    ? "Liberado — " + usadas + " agendada(s), restam " + restam + " de " + (lot.vagas||0) + "."
+    : "Fechado — o site mostra Esgotado." + (usadas ? " (" + usadas + " já agendada(s))" : "");
+}
+async function salvarUltimasVagas(aberto){
+  const qtd = parseInt(document.getElementById("uv-qtd").value, 10);
+  if(aberto && !(qtd > 0)){ showToast("Informe quantas vagas liberar.", "error"); return; }
+  const btn = document.getElementById("uv-btn");
+  btn.disabled = true;
+  const data = await apiPost({ action:"ultimasVagasSet", aberto, qtd: isNaN(qtd) ? 0 : qtd });
+  if(data && data.reason === "unauthorized"){ handleUnauthorized(); return; }
+  if(data && data.ok && data.settings) vipSettings = data.settings;
+  if(!(data && data.ok)){ showToast("Não foi possível salvar as últimas vagas.", "error"); renderVipAdmin(); return; }
+  showToast(aberto ? "Últimas vagas liberadas: " + qtd + "." : "Últimas vagas fechadas.", "success");
+  renderVipAdmin();
+  renderPackages();
+}
+ligar("uv-btn", "click", async ()=>{
+  const alvo = loteDoPainel(); if(!alvo) return;
+  const liberar = !!alvo.lot.esgotado;
+  const qtd = document.getElementById("uv-qtd").value;
+  const ok = await pedirConfirmacao(liberar
+    ? { titulo: "Liberar " + qtd + " vaga(s)?", texto: "O lote “" + alvo.lot.label + "” volta a aparecer para agendar, com o selo \"Restam apenas X vagas\".", confirmar: "Liberar" }
+    : { titulo: "Fechar as últimas vagas?", texto: "O lote passa a aparecer como Esgotado. Agendamentos já feitos não são afetados.", confirmar: "Fechar", perigo: true });
+  if(ok) salvarUltimasVagas(liberar);
+});
+ligar("uv-salvar", "click", ()=> salvarUltimasVagas(true));
 
 ligar("packages-btn", "click", async ()=>{
   const btn = document.getElementById("packages-btn");
