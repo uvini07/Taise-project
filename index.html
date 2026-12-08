@@ -2693,7 +2693,7 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
     <div id="vip-card-slot"></div>
     <div class="pack-grid" id="pack-grid"></div>
 
-    <div class="cenario-extra reveal">
+    <div class="cenario-extra reveal" id="cenario-extra" style="display:none">
       <div class="ce-head">
         <h3>Conheça o cenário extra</h3>
         <p class="ce-sub">O cenário de Ano Novo, disponível como adicional para quem quiser levar as duas datas na mesma sessão.</p>
@@ -2701,7 +2701,7 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
       <div class="gallery-grid ce-grid" id="cenario-extra-grid"></div>
     </div>
 
-    <div class="box-acrilico reveal" id="box-acrilico">
+    <div class="box-acrilico reveal" id="box-acrilico" style="display:none">
       <div class="ba-foto" id="box-acrilico-foto"></div>
       <div>
         <h3>Box acrílico com 50 fotos reveladas</h3>
@@ -3770,6 +3770,9 @@ const CONFIG = {
   reservasEncerradas: false,
   // "Agenda na semana" (valor fixo de segunda a sexta). Desligada: so restam 19 e 20/12.
   agendaSemana: false,
+  // Itens adicionais (box, teaser, cenario, pessoa extra): desligados no site.
+  // A lista "adicionais" fica so pelo historico dos pedidos antigos.
+  mostrarAdicionais: false,
   siteName: "Taise Foto",
   contact: { phone: "(11) 96038-2670", email: "tarufino@gmail.com", whatsapp: "5511960382670",
     // Dúvidas, orçamentos e contato em geral. O número acima fica só para as reservas.
@@ -3817,7 +3820,7 @@ const CONFIG = {
       desc: "Nosso pacote mais escolhido, com mais tempo e mais fotos.",
       duracaoMin: 45,
       price: "R$ 690,00",
-      benefits: ["100 fotos", "45 minutos de sessão", "1 troca de look"],
+      benefits: ["100 fotos", "45 minutos de sessão", "1 troca de look", "Avós inclusos"],
       featured: true,
       lots: [
         { label: "1º Lote", start: "2026-11-01", end: "2026-11-14", price: "R$ 650,00", vagas: 20, esgotado: true },
@@ -5911,7 +5914,7 @@ ligar("s3-next", "click", ()=> goToStep(4));
 function renderAddonChoices(){
   const wrap = document.getElementById("addon-choices");
   const p = pkgById(booking.packageId);
-  if(!p){ wrap.innerHTML = ""; renderTotalResumo(); return; }
+  if(!p || !CONFIG.mostrarAdicionais){ wrap.innerHTML = ""; renderTotalResumo(); return; }
 
   wrap.innerHTML = `<p class="lot-choices-title">Itens adicionais</p>` +
     CONFIG.adicionais.map(a=>{
