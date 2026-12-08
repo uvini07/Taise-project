@@ -3326,6 +3326,10 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           Agendamentos
         </button>
+        <button class="atb-tab" data-view="vagas" role="tab" aria-selected="false" aria-controls="pane-vagas">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7h16v4a2 2 0 000 4v4H4v-4a2 2 0 000-4V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 7v12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg>
+          Últimas vagas
+        </button>
         <button class="atb-tab" data-view="agenda" role="tab" aria-selected="false" aria-controls="pane-agenda">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           Agenda
@@ -3374,23 +3378,6 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
         </div>
         <div class="s-val" id="stat-next">–</div>
       </div>
-    </div>
-
-    <div class="admin-panel">
-      <div class="ap-head"><h3>Últimas vagas</h3></div>
-        <div id="uv-bloco" style="padding:22px 24px;">
-          <p style="font-size:13px;color:rgba(27,23,18,.6);margin:0 0 12px;max-width:640px;">
-            Libera ou fecha o lote <span id="uv-lote"></span>. Escolha quantas vagas no total; o site mostra "Restam apenas X vagas" e desconta sozinho a cada agendamento.
-          </p>
-          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
-            <label style="font-size:13px;display:flex;align-items:center;gap:8px;">Vagas
-              <input type="number" id="uv-qtd" min="0" max="50" step="1" style="width:72px;padding:8px 10px;font-size:14px;border:1px solid rgba(27,23,18,.2);border-radius:4px;">
-            </label>
-            <button class="btn-outline" id="uv-btn" style="padding:10px 18px;font-size:12.5px;">Liberar últimas vagas</button>
-            <button class="btn-outline" id="uv-salvar" style="padding:10px 18px;font-size:12.5px;display:none;">Salvar quantidade</button>
-            <span id="uv-status" style="font-size:12.5px;color:rgba(27,23,18,.55);"></span>
-          </div>
-        </div>
     </div>
 
     <div class="admin-panel">
@@ -3553,6 +3540,26 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
        CONFIG mais os criados aqui) com os pedidos já carregados. O que é
        criado aqui vai para config/agenda no Firebase e aparece no site na
        hora — é a única parte da guia que grava algo. -->
+  <div class="admin-body wrap admin-pane" id="pane-vagas" role="tabpanel" aria-labelledby="admin-tabsbar">
+    <h1 class="admin-h1">Últimas vagas</h1>
+    <p class="admin-sub">Libere ou feche as últimas vagas do site e escolha quantas ficam disponíveis.</p>
+    <div class="admin-panel">
+      <div class="ap-head"><h3>Últimas vagas</h3></div>
+        <div id="uv-bloco" style="padding:22px 24px;">
+          <p style="font-size:13px;color:rgba(27,23,18,.6);margin:0 0 12px;max-width:640px;">
+            Libera ou fecha o lote <span id="uv-lote"></span>. Escolha quantas vagas no total; o site mostra "Restam apenas X vagas" e desconta sozinho a cada agendamento.
+          </p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:13px;display:flex;align-items:center;gap:8px;">Vagas
+              <input type="number" id="uv-qtd" min="0" max="50" step="1" style="width:72px;padding:8px 10px;font-size:14px;border:1px solid rgba(27,23,18,.2);border-radius:4px;">
+            </label>
+            <button class="btn-outline" id="uv-btn" style="padding:10px 18px;font-size:12.5px;">Liberar últimas vagas</button>
+            <button class="btn-outline" id="uv-salvar" style="padding:10px 18px;font-size:12.5px;display:none;">Salvar quantidade</button>
+            <span id="uv-status" style="font-size:12.5px;color:rgba(27,23,18,.55);"></span>
+          </div>
+        </div>
+    </div>
+  </div>
   <div class="admin-body wrap admin-pane" id="pane-agenda" role="tabpanel" aria-labelledby="admin-tabsbar">
     <h1 class="admin-h1">Agenda</h1>
     <p class="admin-sub">Mês a mês: quem já está marcado, o que continua livre e os horários que você abrir à mão.</p>
@@ -7684,6 +7691,7 @@ function trocarGuiaAdmin(nome){
   if(nome === "pagamentos") renderPagamentos();
   if(nome === "financeiro") renderFinanceiro();
   if(nome === "vip") renderGuiaVip();
+  if(nome === "vagas") renderUltimasVagasAdmin();
   salvarGuia(nome);
   window.scrollTo(0,0);
 }
