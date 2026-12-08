@@ -4184,6 +4184,13 @@ function loteDoPainel(){
   }
   return null;
 }
+// true = ainda pode agendar no lote do painel (aberto e com vaga sobrando).
+function ultimasVagasPermite(d, usadas){
+  const alvo = loteDoPainel();
+  const aberto = typeof d.ultimasVagasAberto === "boolean" ? d.ultimasVagasAberto : !(alvo && alvo.lot.esgotado);
+  const qtd = typeof d.ultimasVagasQtd === "number" ? d.ultimasVagasQtd : (alvo ? alvo.lot.vagas : 0);
+  return aberto && usadas < qtd;
+}
 function aplicarUltimasVagas(d){
   const alvo = loteDoPainel();
   if(!alvo) return null;
@@ -4240,6 +4247,22 @@ async function firebaseApi(payload){
         return String(h.lot||"").trim().toUpperCase() === "VIP" && h.status !== "cancelado";
       }).length;
       if(usadas >= cfgVagas.vipVagasCompra) return { ok:false, reason:"vip_sold_out" };
+    }
+    // Ultimas vagas (lote controlado pelo painel): confere aqui, logo antes
+    // de gravar, se o lote esta aberto e ainda tem vaga. E isso que impede
+    // passar do limite quando duas clientes confirmam ao mesmo tempo.
+    const alvoPainel = loteDoPainel();
+    if(alvoPainel && a.package === alvoPainel.pkg.name && a.lot === alvoPainel.lot.label){
+      const [cfgUv, snapUv] = await Promise.all([
+        DOC_CONFIG_VIP.get(),
+        db.collection(COL_HORARIOS).where("lot", "==", alvoPainel.lot.label).get()
+      ]);
+      const d = cfgUv.exists ? cfgUv.data() : {};
+      const usadas = snapUv.docs.filter(doc => {
+        const h = doc.data() || {};
+        return h.package === alvoPainel.pkg.name && h.status !== "cancelado";
+      }).length;
+      if(!ultimasVagasPermite(d, usadas)) return { ok:false, reason:"lot_sold_out" };
     }
     const lote = db.batch();
     lote.set(db.collection(COL_HORARIOS).doc(id), {
@@ -5815,7 +5838,7 @@ function openBooking(pkgId, lotLabel){
   else if(pkg && pkg.lots && lotLabel){
     const alvo = pkg.lots.find(l=>l.label===lotLabel);
     // so pre-seleciona se o lote ainda tiver vaga
-    if(alvo && getLotRemaining(pkg, alvo)!==0) lot = alvo.label;
+    if(alvo && !alvo.esgotado && getLotRemaining(pkg, alvo)!==0) lot = alvo.label;
   }
   booking = { packageId: pkgId||null, lotLabel: lot, semana, date:null, time:null, name:"", phone:"", email:"", notes:"", vip:false, addons:[], addonQtd:{} };
   currentStep = 1;
@@ -6578,6 +6601,17 @@ ligar("confirm-booking", "click", async (e)=>{
       btn.textContent = "Confirmar agendamento";
       await loadAppointments();
       vipRenderTickets();
+      closeBooking();
+      return;
+    }
+    if(result.reason==="lot_sold_out"){
+      showToast("As últimas vagas acabaram de esgotar. Obrigada pelo interesse!", "error");
+      btn.disabled = false; btn.classList.remove("loading");
+      btn.textContent = "Confirmar agendamento";
+      const alvoEsg = loteDoPainel();
+      if(alvoEsg) alvoEsg.lot.esgotado = true;
+      await loadAppointments();
+      renderPackages();
       closeBooking();
       return;
     }
