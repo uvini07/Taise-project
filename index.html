@@ -3887,6 +3887,12 @@ const CONFIG = {
     "2026-12-19": ["13:35","15:35","17:00"],
     "2026-12-20": ["10:35","14:35","17:00"],
   },
+  // Horarios que valem mesmo que tenham sido removidos antes pela guia
+  // "Agenda" do painel (o 17h desses dias tinha sido removido la).
+  horariosFixos: {
+    "2026-12-19": ["17:00"],
+    "2026-12-20": ["17:00"],
+  },
   availableTimes: ["09:00","10:00","11:00","13:00","14:00","15:00","16:00","17:00"], // usado apenas como fallback/legado
   maxSessionsPerDay: null, // defina um número para limitar sessões/dia; null = sem limite adicional além dos horários
   // LISTA VIP: cadastro por e-mail, limitado a maxSignups pessoas. Quando o
@@ -4056,7 +4062,11 @@ function normalizarBloqueadas(bruto){
 function ehDataBloqueada(iso){ return agendaBloqueadas.indexOf(iso) !== -1; }
 // Horários da grade padrão tirados um a um na guia "Agenda": { "2026-11-05": ["10:00"] }.
 let agendaRemovidos = {};
-function ehHorarioRemovido(iso, hora){ return (agendaRemovidos[iso]||[]).indexOf(hora) !== -1; }
+function ehHorarioRemovido(iso, hora){
+  const fixos = (CONFIG.horariosFixos || {})[iso] || [];
+  if(fixos.indexOf(hora) !== -1) return false;
+  return (agendaRemovidos[iso]||[]).indexOf(hora) !== -1;
+}
 const AGENDA_EXTRAS_KEY = "christmas-agenda-extras";
 function ehHoraValida(t){ return /^([01]\d|2[0-3]):([0-5]\d)$/.test(String(t||"")); }
 // Joga fora qualquer coisa fora do formato esperado: o painel grava o mapa
