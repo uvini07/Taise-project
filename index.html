@@ -6077,14 +6077,14 @@ function renderTotalResumo(){
 
 /* ---- AGENDA: horarios disponiveis por data ---- */
 /* "Agenda na semana": qualquer data de segunda a sexta da temporada, no valor
-   fixo (1o lote), sempre com pelo menos 2 dias de antecedencia.
+   fixo (1o lote), a partir de hoje (a regra dos 2 dias de antecedencia saiu).
    Ex.: hoje segunda -> a partir de quarta; terca dia 20 -> a partir de quinta 22. */
 function loteDaSemana(pkg){
   const abertos = (pkg.lots||[]).filter(l => !l.esgotado && getLotRemaining(pkg, l)!==0);
   return (abertos[abertos.length-1] || pkg.lots[pkg.lots.length-1]).label;
 }
 function semanaPrimeiraData(){
-  const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+2);
+  const d = new Date(); d.setHours(12,0,0,0); // sem espera: a partir de hoje
   return toISODate(d);
 }
 function semanaDataOk(iso){
