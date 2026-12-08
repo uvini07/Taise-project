@@ -4264,7 +4264,7 @@ async function firebaseApi(payload){
     // de gravar, se o lote esta aberto e ainda tem vaga. E isso que impede
     // passar do limite quando duas clientes confirmam ao mesmo tempo.
     const alvoPainel = loteDoPainel();
-    if(alvoPainel && a.package === alvoPainel.pkg.name && a.lot === alvoPainel.lot.label){
+    if(alvoPainel && a.package === alvoPainel.pkg.name && a.lot === alvoPainel.lot.label && !(await ehAdminLogado())){
       const [cfgUv, snapUv] = await Promise.all([
         DOC_CONFIG_VIP.get(),
         db.collection(COL_HORARIOS).where("lot", "==", alvoPainel.lot.label).get()
@@ -5850,7 +5850,7 @@ function openBooking(pkgId, lotLabel){
   else if(pkg && pkg.lots && lotLabel){
     const alvo = pkg.lots.find(l=>l.label===lotLabel);
     // so pre-seleciona se o lote ainda tiver vaga
-    if(alvo && !alvo.esgotado && getLotRemaining(pkg, alvo)!==0) lot = alvo.label;
+    if(alvo && (isAdmin || (!alvo.esgotado && getLotRemaining(pkg, alvo)!==0))) lot = alvo.label;
   }
   booking = { packageId: pkgId||null, lotLabel: lot, semana, date:null, time:null, name:"", phone:"", email:"", notes:"", vip:false, addons:[], addonQtd:{} };
   currentStep = 1;
@@ -5922,7 +5922,8 @@ ligar("mob-agendar", "click", ()=>{ mobileMenu.classList.remove("open"); openBoo
 
 function renderPkgChoices(){
   const wrap = document.getElementById("pkg-choices");
-  wrap.innerHTML = pacotesVisiveis().map(p=>`
+  // A fotografa (logada no painel) agenda em qualquer pacote, mesmo os fora do site.
+  wrap.innerHTML = (isAdmin ? CONFIG.packages : pacotesVisiveis()).map(p=>`
     <div class="pkg-choice ${booking.packageId===p.id ? "selected":""}" data-pkg="${p.id}">
       <div><div class="pname">${p.name}</div><div style="font-size:12.5px;color:rgba(27,23,18,.5);margin-top:3px;">${p.desc}</div></div>
       <div class="pprice">${p.price}</div>
@@ -5951,7 +5952,8 @@ function renderLotChoices(){
   if(!p.lots){ wrap.innerHTML = ""; document.getElementById("s1-next").disabled = false; renderTotalResumo(); return; }
   wrap.innerHTML = `<p class="lot-choices-title">Escolha o lote</p>` + p.lots.map(l=>{
     const rem = getLotRemaining(p, l);
-    const soldOut = l.esgotado || rem===0;
+    // Esgotado/encerrado so vale para a cliente; a fotografa agenda em qualquer lote.
+    const soldOut = !isAdmin && (l.esgotado || rem===0);
     return `
     <div class="lot-choice ${!booking.semana && booking.lotLabel===l.label ? "selected":""} ${soldOut?"disabled":""}" data-lot="${l.label}">
       <div><div class="lname">${l.label} <span class="lprice">${l.price}</span></div>
@@ -6139,7 +6141,8 @@ function seasonRange(lot, isVip){
     const min = semanaPrimeiraData();
     return { start: min > start ? min : start, end };
   }
-  if(lot && !isVip){
+  // A fotografa nao fica presa ao periodo do lote: qualquer data da temporada.
+  if(lot && !isVip && !isAdmin){
     if(lot.start > start) start = lot.start;
     if(lot.end   < end)   end   = lot.end;
   }
