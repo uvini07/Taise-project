@@ -3479,7 +3479,7 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
             <option value="naovip">Só não VIP</option>
           </select>
           <input type="date" class="filter-select" id="filter-date">
-          <button class="btn-outline" id="export-csv" style="padding:10px 16px;font-size:12.5px;">Exportar Excel (CSV)</button>
+          <button class="btn-outline" id="export-csv" style="padding:10px 16px;font-size:12.5px;">Exportar Excel</button>
         </div>
       </div>
       <div class="filter-row">
@@ -8079,22 +8079,72 @@ function exportAppointmentsCSV(){
   // formula. O conteudo aqui vem do formulario publico, entao um nome como
   // "=HYPERLINK(...)" viraria codigo rodando na maquina de quem abre o arquivo.
   // O apostrofo na frente neutraliza, e some na exibicao da planilha.
-  const escapeCsv = (v) => {
-    let t = String(v == null ? "" : v);
-    if(/^[=+\-@\t\r]/.test(t)) t = "'" + t;
-    return `"${t.replace(/"/g,'""')}"`;
-  };
-  const csv = [headers, ...rows].map(r => r.map(escapeCsv).join(";")).join("\r\n");
-  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  // Arquivo do Excel de verdade (.xlsx): abre direto no Excel do Windows,
+  // com cada informacao na sua coluna, sem depender de separador.
+  // Tudo vai como texto (inlineStr): o Excel nao executa nada como formula,
+  // mesmo que o nome venha escrito "=ALGUMA COISA" do formulario publico.
+  const blob = montarXlsx([headers, ...rows].map(r => r.map(v => String(v == null ? "" : v))));
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `agendamentos-taise-foto-${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `agendamentos-taise-foto-${new Date().toISOString().slice(0,10)}.xlsx`;
   document.body.appendChild(a);
   a.click();
   // Safari (iPhone/Mac) cancela o download se o link for apagado na mesma
   // hora; por isso espera um pouco antes de liberar o arquivo.
   setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+}
+
+/* ---- Gerador de .xlsx sem biblioteca: uma planilha so, texto puro ----
+   O .xlsx e um .zip com alguns XML dentro; aqui o zip e montado "sem
+   compressao", que o Excel aceita normalmente. */
+function montarXlsx(linhas){
+  const esc = (t) => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const col = (n) => { let s = ""; n++; while(n > 0){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const larg = (linhas[0] || []).map((_, c) => Math.min(45, Math.max(10, ...linhas.map(l => String(l[c] || "").length + 2))));
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    '<cols>' + larg.map((w, c) => `<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join("") + '</cols><sheetData>' +
+    linhas.map((l, r) => `<row r="${r+1}">` + l.map((v, c) =>
+      `<c r="${col(c)}${r+1}" t="inlineStr"${r === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join("") + '</row>').join("") +
+    '</sheetData></worksheet>';
+  const arquivos = {
+    "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+    "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Agendamentos" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+    "xl/styles.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+    "xl/worksheets/sheet1.xml": sheet
+  };
+  return zipSemCompressao(arquivos, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+function zipSemCompressao(arquivos, tipo){
+  const enc = new TextEncoder();
+  const tab = zipSemCompressao.crc || (zipSemCompressao.crc = (()=>{ const t = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n]=c>>>0; } return t; })());
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for(let i=0;i<b.length;i++) c = tab[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const partes = [], central = []; let pos = 0;
+  for(const nome of Object.keys(arquivos)){
+    const n = enc.encode(nome), d = enc.encode(arquivos[nome]), crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,0,true); h.setUint16(12,0x21,true); h.setUint32(14,crc,true); h.setUint32(18,d.length,true);
+    h.setUint32(22,d.length,true); h.setUint16(26,n.length,true); h.setUint16(28,0,true);
+    partes.push(h, n, d);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true);
+    c.setUint16(10,0,true); c.setUint16(12,0,true); c.setUint16(14,0x21,true); c.setUint32(16,crc,true);
+    c.setUint32(20,d.length,true); c.setUint32(24,d.length,true); c.setUint16(28,n.length,true);
+    c.setUint32(42,pos,true);
+    central.push(c, n);
+    pos += 30 + n.length + d.length;
+  }
+  const tamCentral = central.reduce((t,x)=>t + x.byteLength, 0);
+  const fim = new DataView(new ArrayBuffer(22));
+  fim.setUint32(0,0x06054b50,true); fim.setUint16(8,central.length/2,true); fim.setUint16(10,central.length/2,true);
+  fim.setUint32(12,tamCentral,true); fim.setUint32(16,pos,true);
+  return new Blob([...partes, ...central, fim], { type: tipo });
 }
 ligar("export-csv", "click", exportAppointmentsCSV);
 
