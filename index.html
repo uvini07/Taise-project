@@ -8092,8 +8092,9 @@ function exportAppointmentsCSV(){
   a.download = `agendamentos-taise-foto-${new Date().toISOString().slice(0,10)}.csv`;
   document.body.appendChild(a);
   a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  // Safari (iPhone/Mac) cancela o download se o link for apagado na mesma
+  // hora; por isso espera um pouco antes de liberar o arquivo.
+  setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 4000);
 }
 ligar("export-csv", "click", exportAppointmentsCSV);
 
