@@ -232,6 +232,32 @@
         ui: { actions: [{ kind: "pay", id: a.id, marco: ehSinal ? "sinal" : "total", valor: Math.round(valor * 100) / 100,
           label: (ehSinal ? "Marcar sinal de " : "Marcar quitado (") + brl(valor) + (ehSinal ? "" : ")") + " · " + primeiro(a.name) }] } };
     },
+    preparar_selecao({ cliente, acao }) {
+      if (typeof selClientes !== "function") return { forModel: { ok: false, motivo: "Guia Seleção de fotos indisponível." } };
+      const REGRA = {
+        enviei_selecao:  { etapa: "enviada",  marcar: true,  pode: a => !a.selecaoEnviadaEm, nao: "a seleção já está marcada como enviada", rotulo: "Marcar seleção enviada" },
+        cliente_escolheu:{ etapa: "escolheu", marcar: true,  pode: a => a.selecaoEnviadaEm && !a.selecaoFeitaEm, nao: "precisa ter a seleção enviada e ainda não ter escolhido", rotulo: "Marcar que escolheu" },
+        desfazer_envio:  { etapa: "enviada",  marcar: false, pode: a => !!a.selecaoEnviadaEm, nao: "a seleção não está marcada como enviada", rotulo: "Desfazer envio" },
+        desfazer_escolha:{ etapa: "escolheu", marcar: false, pode: a => !!a.selecaoFeitaEm, nao: "ela não está marcada como 'escolheu'", rotulo: "Desfazer 'escolheu'" },
+      }[acao];
+      if (!REGRA) return { forModel: { ok: false, motivo: "Ação desconhecida." } };
+      const achadas = selClientes().filter(a => mesmoNome(a.name, cliente));
+      if (!achadas.length) return { forModel: { ok: false, motivo: "Não encontrei essa cliente entre quem já fez o ensaio (confirmado e com ensaio até hoje)." } };
+      const l = achadas.filter(REGRA.pode);
+      if (!l.length) return { forModel: { ok: false, motivo: "Não dá para fazer isso: " + REGRA.nao + "." } };
+      const fim = maisDias(hojeISO(), selPrazoDias());
+      return { forModel: { ok: true, clientes: l.slice(0, 3).map(a => a.name), prazo_dias: selPrazoDias(),
+          escolher_ate_se_enviar_hoje: acao === "enviei_selecao" ? diaBR(fim) : undefined,
+          observacao: "O botão aparece abaixo da resposta; só vale quando a Taíse tocar." },
+        ui: { actions: l.slice(0, 3).map(a => ({ kind: "selecao", id: a.id, etapa: REGRA.etapa, marcar: REGRA.marcar,
+          label: REGRA.rotulo + " · " + primeiro(a.name) + (acao === "enviei_selecao" ? " (até " + diaBR(fim) + ")" : "") })) } };
+    },
+    preparar_prazo_selecao({ dias }) {
+      const n = Math.round(Number(dias));
+      if (!(n >= 1 && n <= 60)) return { forModel: { ok: false, motivo: "O prazo precisa ser de 1 a 60 dias." } };
+      return { forModel: { ok: true, prazo_atual: selPrazoDias(), novo_prazo: n, observacao: "Vale para as próximas seleções enviadas. O botão aparece abaixo da resposta." },
+        ui: { actions: [{ kind: "selprazo", dias: n, label: "Mudar prazo para " + n + (n === 1 ? " dia" : " dias") }] } };
+    },
   };
 
   /* ---------- conversa com a função ---------- */
@@ -289,6 +315,25 @@
       const i = appointmentsCache.findIndex(x => x.id === a.id);
       if (i > -1) Object.assign(appointmentsCache[i], data.campos || {});
       return "Pagamento de " + brl(a.valor) + " registrado.";
+    }
+    if (a.kind === "selecao") {
+      const data = await apiPost({ action: "selecaoMarcar", id: a.id, etapa: a.etapa, marcar: a.marcar, dias: selPrazoDias() }, true);
+      if (data && data.reason === "unauthorized") { handleUnauthorized(); throw new Error("Sessão expirada."); }
+      if (!data || !data.ok) throw new Error("Não consegui salvar agora.");
+      const i = appointmentsCache.findIndex(x => x.id === a.id);
+      if (i > -1) Object.assign(appointmentsCache[i], data.campos || {});
+      try { renderSelecao(); } catch (e) {}
+      return a.etapa === "enviada"
+        ? (a.marcar ? "Seleção marcada como enviada." : "Envio desfeito.")
+        : (a.marcar ? "Marcado que a cliente escolheu." : "Escolha desfeita.");
+    }
+    if (a.kind === "selprazo") {
+      const data = await apiPost({ action: "selecaoPrazo", dias: a.dias }, true);
+      if (data && data.reason === "unauthorized") { handleUnauthorized(); throw new Error("Sessão expirada."); }
+      if (!data || !data.ok) throw new Error("Não consegui salvar o prazo.");
+      vipSettings = data.settings;
+      try { renderSelecao(); } catch (e) {}
+      return "Prazo mudado para " + a.dias + (a.dias === 1 ? " dia." : " dias.");
     }
     throw new Error("Ação desconhecida.");
   }
