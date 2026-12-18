@@ -2457,6 +2457,14 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
 #site-view .section-tag.ultima-chance::before{-webkit-text-fill-color:#6E1423;color:#6E1423;}
 @keyframes ucPulso{0%{box-shadow:0 0 0 0 rgba(198,161,91,.55);}70%{box-shadow:0 0 0 14px rgba(198,161,91,0);}100%{box-shadow:0 0 0 0 rgba(198,161,91,0);}}
 @media (prefers-reduced-motion:reduce){#site-view .section-tag.ultima-chance{animation:none;}}
+
+/* ---- guia Selecao de fotos ---- */
+.pg-selo.sel-enviar{background:rgba(27,23,18,.07);color:rgba(27,23,18,.55);}
+.pg-selo.sel-escolhendo{background:rgba(199,150,46,.16);color:#8a6b1f;}
+.pg-selo.sel-atrasada{background:rgba(160,30,45,.13);color:#9b1c2c;}
+.pg-selo.sel-escolheu{background:rgba(46,125,79,.14);color:var(--verde-status);}
+.sel-datas{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:rgba(27,23,18,.6);}
+.sel-datas b{display:block;font-size:13.5px;color:var(--carvao);font-weight:600;}
 </style>
 </head>
 <body>
@@ -3350,6 +3358,10 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="2" y="6" width="20" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M2 10h20" stroke="currentColor" stroke-width="1.6"/><path d="M6 15h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           Pagamentos
         </button>
+        <button class="atb-tab" data-view="selecao" role="tab" aria-selected="false" aria-controls="pane-selecao">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="10" r="1.8" stroke="currentColor" stroke-width="1.4"/><path d="M4 17l5-4 4 3 3-2 4 3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          Seleção de fotos
+        </button>
         <button class="atb-tab" data-view="vip" role="tab" aria-selected="false" aria-controls="pane-vip">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
           VIP
@@ -3676,6 +3688,50 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
         <span id="pg-resumo" style="font-size:12.5px;color:rgba(27,23,18,.55);"></span>
       </div>
       <div class="pg-lista" id="pg-lista"></div>
+    </div>
+  </div>
+
+  <!-- ====================== GUIA SELECAO DE FOTOS ======================
+       Controle manual pos-ensaio: a Taise marca quando enviou o link de
+       selecao (comeca o prazo) e quando a cliente escolheu. -->
+  <div class="admin-body wrap admin-pane" id="pane-selecao" role="tabpanel" aria-labelledby="admin-tabsbar">
+    <h1 class="admin-h1">Seleção de fotos</h1>
+    <p class="admin-sub">Clientes que já fizeram o ensaio: quem já recebeu o link para escolher as fotos e quem já escolheu.</p>
+
+    <div class="admin-panel">
+      <div style="padding:18px 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <label style="font-size:13.5px;display:flex;align-items:center;gap:8px;">Prazo para a cliente escolher
+          <input type="number" id="sel-prazo" min="1" max="60" step="1" style="width:70px;padding:8px 10px;font-size:14px;border:1px solid rgba(27,23,18,.2);border-radius:4px;"> dias
+        </label>
+        <button class="btn-outline" id="sel-prazo-salvar" style="padding:9px 16px;font-size:12.5px;">Salvar prazo</button>
+        <span style="font-size:12.5px;color:rgba(27,23,18,.55);">Vale para cada nova seleção enviada. Ex.: enviada dia 15 com 5 dias → escolher até dia 20.</span>
+      </div>
+    </div>
+
+    <div class="pg-toolbar">
+      <div class="tabs" id="sel-filtro">
+        <button class="tab-btn active" data-f="">Todas</button>
+        <button class="tab-btn" data-f="enviar">Falta enviar</button>
+        <button class="tab-btn" data-f="escolhendo">Escolhendo</button>
+        <button class="tab-btn" data-f="atrasada">Atrasadas</button>
+        <button class="tab-btn" data-f="escolheu">Já escolheram</button>
+      </div>
+      <input class="search-input" id="sel-busca" placeholder="Buscar cliente" style="margin-left:auto;">
+    </div>
+
+    <div class="fin-grid">
+      <div class="fin-card"><div class="fc-label">Falta enviar a seleção</div><div class="fc-val" id="sel-n-enviar">–</div><div class="fc-hint">Ensaio feito, link ainda não enviado</div></div>
+      <div class="fin-card"><div class="fc-label">Escolhendo (no prazo)</div><div class="fc-val" id="sel-n-escolhendo">–</div><div class="fc-hint">Receberam o link e ainda estão no prazo</div></div>
+      <div class="fin-card destaque"><div class="fc-label">Atrasadas</div><div class="fc-val" id="sel-n-atrasada">–</div><div class="fc-hint">Passou o prazo e ainda não escolheram</div></div>
+      <div class="fin-card"><div class="fc-label">Já escolheram</div><div class="fc-val" id="sel-n-escolheu">–</div><div class="fc-hint" id="sel-n-total">–</div></div>
+    </div>
+
+    <div class="admin-panel">
+      <div class="ap-head">
+        <h3>Clientes</h3>
+        <span id="sel-resumo" style="font-size:12.5px;color:rgba(27,23,18,.55);"></span>
+      </div>
+      <div class="pg-lista" id="sel-lista"></div>
     </div>
   </div>
 
@@ -4182,6 +4238,7 @@ async function lerConfigVip(){
     siteBlocked: !!d.siteBlocked,
     packagesHidden: !!d.packagesHidden,
     ultimasVagas: aplicarUltimasVagas(d),
+    selecaoPrazoDias: (typeof d.selecaoPrazoDias === "number" && d.selecaoPrazoDias > 0) ? d.selecaoPrazoDias : 5,
     vipVagasCompra: (typeof d.vipVagasCompra === "number" && d.vipVagasCompra >= 0)
       ? d.vipVagasCompra : CONFIG.vip.vagasCompra
   };
@@ -4635,6 +4692,34 @@ async function firebaseApi(payload){
   if(acao === "siteBlockToggle"){
     await DOC_CONFIG_VIP.set({ siteBlocked: !!payload.blocked }, { merge:true });
     return { ok:true, settings: await lerConfigVip() };
+  }
+
+  // Selecao de fotos: prazo padrao (config/vip) e marcas por agendamento.
+  if(acao === "selecaoPrazo"){
+    const dias = Math.max(1, Math.min(60, parseInt(payload.dias, 10) || 5));
+    await DOC_CONFIG_VIP.set({ selecaoPrazoDias: dias }, { merge:true });
+    return { ok:true, settings: await lerConfigVip() };
+  }
+  if(acao === "selecaoMarcar"){
+    const id = String(payload.id||"");
+    const hoje = toISODate(new Date());
+    const campos = { updatedAt: new Date().toISOString() };
+    if(payload.etapa === "enviada"){
+      if(payload.marcar){
+        const dias = Math.max(1, parseInt(payload.dias, 10) || 5);
+        const ate = new Date(hoje + "T12:00:00"); ate.setDate(ate.getDate() + dias);
+        campos.selecaoEnviadaEm = hoje;
+        campos.selecaoPrazoAte = toISODate(ate);
+      }else{
+        campos.selecaoEnviadaEm = null; campos.selecaoPrazoAte = null; campos.selecaoFeitaEm = null;
+      }
+    }else if(payload.etapa === "escolheu"){
+      campos.selecaoFeitaEm = payload.marcar ? hoje : null;
+    }else{
+      return { ok:false, reason:"invalid_etapa" };
+    }
+    await db.collection(COL_AGENDAMENTOS).doc(id).update(campos);
+    return { ok:true, campos };
   }
 
   if(acao === "ultimasVagasSet"){
@@ -6959,6 +7044,7 @@ async function refreshAdminData(silencioso){
   renderAgendaGuia();
   renderPagamentos();
   renderVipAdmin();
+  renderSelecao();
   renderGuiaVip();
   renderFinanceiro();
   // O painel de mensagens so se liga uma vez; depois so refaz a lista.
@@ -7741,6 +7827,7 @@ function trocarGuiaAdmin(nome){
   if(nome === "financeiro") renderFinanceiro();
   if(nome === "vip") renderGuiaVip();
   if(nome === "vagas") renderUltimasVagasAdmin();
+  if(nome === "selecao") renderSelecao();
   salvarGuia(nome);
   window.scrollTo(0,0);
 }
@@ -8931,6 +9018,129 @@ document.querySelectorAll("#pg-situacao .tab-btn").forEach(btn=>{
   });
 });
 ligar("pg-busca", "input", (e)=>{ pgBusca = e.target.value.trim(); renderPagamentos(); });
+
+/* =========================================================
+   GUIA SELECAO DE FOTOS
+   Entra quem fez o ensaio: agendamento confirmado com data ate hoje.
+========================================================= */
+let selFiltro = "", selBusca = "";
+function selPrazoDias(){ return (vipSettings && vipSettings.selecaoPrazoDias) || 5; }
+function selDiasEntre(isoA, isoB){
+  return Math.round((new Date(isoB + "T12:00:00") - new Date(isoA + "T12:00:00")) / 86400000);
+}
+function selSituacao(a){
+  if(a.selecaoFeitaEm) return "escolheu";
+  if(!a.selecaoEnviadaEm) return "enviar";
+  return selDiasEntre(toISODate(new Date()), a.selecaoPrazoAte) < 0 ? "atrasada" : "escolhendo";
+}
+function selClientes(){
+  const hoje = toISODate(new Date());
+  return (appointmentsCache || []).filter(a => a.status === "confirmado" && a.date && a.date <= hoje);
+}
+function renderSelecao(){
+  const wrap = document.getElementById("sel-lista");
+  if(!wrap) return;
+  const inp = document.getElementById("sel-prazo");
+  if(document.activeElement !== inp) inp.value = selPrazoDias();
+
+  const todas = selClientes();
+  const conta = { enviar:0, escolhendo:0, atrasada:0, escolheu:0 };
+  todas.forEach(a => conta[selSituacao(a)]++);
+  Object.keys(conta).forEach(k => pgTexto("sel-n-" + k, String(conta[k])));
+  pgTexto("sel-n-total", "de " + pgPlural(todas.length, "ensaio feito", "ensaios feitos"));
+
+  const ordem = { atrasada:0, escolhendo:1, enviar:2, escolheu:3 };
+  const busca = selBusca.toLowerCase();
+  const lista = todas
+    .filter(a => !selFiltro || selSituacao(a) === selFiltro)
+    .filter(a => !busca || String(a.name||"").toLowerCase().indexOf(busca) !== -1)
+    .sort((x,y) => (ordem[selSituacao(x)] - ordem[selSituacao(y)])
+      || String(x.selecaoPrazoAte||x.date).localeCompare(String(y.selecaoPrazoAte||y.date)));
+  pgTexto("sel-resumo", lista.length ? pgPlural(lista.length, "cliente", "clientes") : "");
+
+  if(!lista.length){
+    wrap.innerHTML = `<div class="empty-state"><h4>Nenhuma cliente neste filtro</h4></div>`;
+    return;
+  }
+  const hoje = toISODate(new Date());
+  const icoCheck = '<svg class="pb-ico" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const icoVazio = '<svg class="pb-ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/></svg>';
+  wrap.innerHTML = lista.map(a => {
+    const sit = selSituacao(a);
+    let selo;
+    if(sit === "escolheu") selo = "Escolheu";
+    else if(sit === "enviar") selo = "Falta enviar a seleção";
+    else{
+      const resta = selDiasEntre(hoje, a.selecaoPrazoAte);
+      selo = sit === "atrasada" ? "Atrasada há " + pgPlural(-resta, "dia", "dias")
+           : resta === 0 ? "Último dia para escolher" : "Faltam " + pgPlural(resta, "dia", "dias");
+    }
+    return `<div class="pg-item">
+      <div class="pg-quem">
+        <b>${escapeHtml(a.name || "Cliente")}</b>
+        <span>Ensaio ${fmtDateBR(a.date)} · ${escapeHtml(a.package || "—")}</span>
+        <span class="pg-selo sel-${sit}">${selo}</span>
+      </div>
+      <div class="sel-datas">
+        <div>Seleção enviada<b>${a.selecaoEnviadaEm ? fmtDateBR(a.selecaoEnviadaEm) : "—"}</b></div>
+        <div>Escolher até<b>${a.selecaoPrazoAte ? fmtDateBR(a.selecaoPrazoAte) : "—"}</b></div>
+        <div>Escolheu em<b>${a.selecaoFeitaEm ? fmtDateBR(a.selecaoFeitaEm) : "—"}</b></div>
+      </div>
+      <div class="pg-acoes">
+        <button class="pg-btn ${a.selecaoEnviadaEm ? "pago" : ""}" data-sel="enviada" data-id="${a.id}">
+          ${a.selecaoEnviadaEm ? icoCheck : icoVazio}${a.selecaoEnviadaEm ? "Seleção enviada" : "Enviei a seleção"}
+        </button>
+        <button class="pg-btn ${a.selecaoFeitaEm ? "pago" : ""}" data-sel="escolheu" data-id="${a.id}" ${a.selecaoEnviadaEm ? "" : "disabled"}>
+          ${a.selecaoFeitaEm ? icoCheck : icoVazio}${a.selecaoFeitaEm ? "Escolheu" : "Cliente escolheu"}
+        </button>
+      </div>
+    </div>`;
+  }).join("");
+}
+async function selMarcar(id, etapa){
+  const a = appointmentsCache.find(x => x.id === id);
+  if(!a) return;
+  const jaMarcado = etapa === "enviada" ? !!a.selecaoEnviadaEm : !!a.selecaoFeitaEm;
+  if(jaMarcado){
+    const ok = await pedirConfirmacao({
+      titulo: etapa === "enviada" ? "Desfazer o envio da seleção?" : "Desfazer \"cliente escolheu\"?",
+      texto: (a.name || "Cliente") + (etapa === "enviada"
+        ? " volta para \"Falta enviar a seleção\" e o prazo é apagado."
+        : " volta a contar o prazo de escolha."),
+      confirmar: "Desfazer", perigo: true
+    });
+    if(!ok) return;
+  }
+  const data = await apiPost({ action:"selecaoMarcar", id, etapa, marcar: !jaMarcado, dias: selPrazoDias() }, true);
+  if(data && data.reason === "unauthorized"){ handleUnauthorized(); return; }
+  if(!(data && data.ok)){ showToast("Não foi possível salvar. Tente de novo.", "error"); return; }
+  Object.assign(a, data.campos);
+  renderSelecao();
+  if(!jaMarcado && etapa === "enviada") showToast("Seleção enviada: escolher até " + fmtDateBR(a.selecaoPrazoAte) + ".", "success");
+}
+ligar("sel-lista", "click", (e)=>{
+  const b = e.target.closest("[data-sel]");
+  if(b && !b.disabled) selMarcar(b.dataset.id, b.dataset.sel);
+});
+ligar("sel-prazo-salvar", "click", async ()=>{
+  const dias = parseInt(document.getElementById("sel-prazo").value, 10);
+  if(!(dias > 0)){ showToast("Informe o prazo em dias.", "error"); return; }
+  const data = await apiPost({ action:"selecaoPrazo", dias }, true);
+  if(data && data.reason === "unauthorized"){ handleUnauthorized(); return; }
+  if(!(data && data.ok)){ showToast("Não foi possível salvar o prazo.", "error"); return; }
+  vipSettings = data.settings;
+  showToast("Prazo salvo: " + pgPlural(vipSettings.selecaoPrazoDias, "dia", "dias") + ".", "success");
+  renderSelecao();
+});
+document.querySelectorAll("#sel-filtro .tab-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#sel-filtro .tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    selFiltro = btn.dataset.f;
+    renderSelecao();
+  });
+});
+ligar("sel-busca", "input", (e)=>{ selBusca = e.target.value.trim(); renderSelecao(); });
 
 /* ---- modal de registrar/desfazer pagamento ---- */
 function pgFecharModal(){
