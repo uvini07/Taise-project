@@ -2465,6 +2465,11 @@ body:has(#login-backdrop.open) #aviso-dados{display:none !important;}
 .pg-selo.sel-escolheu{background:rgba(46,125,79,.14);color:var(--verde-status);}
 .sel-datas{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:rgba(27,23,18,.6);}
 .sel-datas b{display:block;font-size:13.5px;color:var(--carvao);font-weight:600;}
+/* Cada cliente em blocos empilhados: nome, datas e botoes, um embaixo do outro */
+#sel-lista .pg-item{flex-direction:column;align-items:stretch;gap:12px;}
+#sel-lista .pg-quem{flex:none;}
+#sel-lista .pg-acoes{margin-left:0;}
+#sel-lista .sel-datas{background:rgba(27,23,18,.035);border-radius:7px;padding:10px 14px;}
 </style>
 </head>
 <body>
@@ -9796,6 +9801,6 @@ ligar("vip-expandir", "click", ()=>{
   b.textContent = abrir ? "Recolher" : "Mostrar tudo";
 });
 </script>
-<script src="polaroidy.js?v=20261202d"></script>
+<script src="polaroidy.js?v=20261218a"></script>
 </body>
 </html>

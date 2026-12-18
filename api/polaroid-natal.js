@@ -32,6 +32,7 @@ export const TOOLS = [
   { name: "pedidos_pendentes", description: "Pedidos de agendamento feitos pelo site que ainda esperam a confirmação da Taíse.", strict: true, input_schema: noArgs },
   { name: "resumo_vendas", description: "Resumo da temporada: quantos pedidos, total vendido, quanto já entrou (sinais e quitados), quanto falta receber e vendas por pacote e por lote. Use para 'quanto vendi', 'quanto recebi', 'qual pacote vende mais'.", strict: true, input_schema: noArgs },
   { name: "pagamentos_pendentes", description: "Clientes com pagamento em aberto (sem sinal ou só com sinal), com valor que falta e WhatsApp. Use para 'quem não pagou', 'cobrar clientes'. O painel mostra sozinho um botão 'Cobrar no WhatsApp' para cada uma.", strict: true, input_schema: noArgs },
+  { name: "selecao_fotos", description: "Seleção de fotos depois do ensaio (guia 'Seleção de fotos'): prazo padrão, quem ainda não recebeu o link, quem está escolhendo (e até quando), quem está atrasada e quem já escolheu. Use para 'quem falta escolher', 'quem está atrasada', 'quantas já escolheram', 'para quem falta mandar a seleção'.", strict: true, input_schema: noArgs },
   { name: "cliente", description: "Busca uma cliente pelo nome (ou parte dele): ensaios, pacote, situação, valores e WhatsApp.", strict: true, input_schema: { type: "object", properties: { nome: str("Nome ou parte do nome") }, required: ["nome"], additionalProperties: false } },
   { name: "horarios_livres", description: "Horários livres da agenda num dia da temporada. Use para 'tenho horário sábado?'.", strict: true, input_schema: { type: "object", properties: { data: str("Dia AAAA-MM-DD") }, required: ["data"], additionalProperties: false } },
   { name: "lista_vip", description: "Situação da lista VIP (ligada, lançada, número de inscritos) e quais clientes agendadas são VIP. Use para 'quem é VIP', 'quantas clientes VIP tenho', 'quem comprou pelo VIP'. Traz compras_vip: cada cliente que comprou pelo VIP, com a situação do pagamento.", strict: true, input_schema: noArgs },
@@ -58,8 +59,9 @@ Como responder:
 - Em vendas, diferencie "vendido" (valor dos pedidos) de "recebido" (o que já entrou: sinais e quitações marcados na guia Pagamentos).
 - Você também ajuda a escrever: legenda de Instagram, texto de campanha de Natal, resposta para cliente. Tom acolhedor, sem exageros.
 - Dicas: no máximo 3 sugestões práticas, baseadas nos números.
+- Seleção de fotos: use selecao_fotos. "Escolher até" = data de envio + prazo em dias. Atrasada = passou do "escolher até" e ainda não escolheu. Quem marca envio e escolha é a Taíse, na guia Seleção de fotos.
 - Valores no formato R$ 1.234,56. Datas no formato 25/12 (com o dia da semana quando ajudar).
-- Onde fica cada coisa no painel (guias no topo): **Agendamentos** (lista de pedidos, confirmar, cancelar, editar, mensagens no WhatsApp, lista VIP), **Agenda** (horários do mês, criar e remover horário ou data), **Pagamentos** (marcar sinal e quitado), **Financeiro** (vendas da temporada por pacote e ao longo do tempo).
+- Onde fica cada coisa no painel (guias no topo): **Agendamentos** (lista de pedidos, confirmar, cancelar, editar, mensagens no WhatsApp, lista VIP), **Agenda** (horários do mês, criar e remover horário ou data), **Pagamentos** (marcar sinal e quitado), **Seleção de fotos** (prazo para a cliente escolher, marcar 'enviei a seleção' e 'cliente escolheu'), **Financeiro** (vendas da temporada por pacote e ao longo do tempo).
 - Se não souber ou for algo fora do painel, diga que não sabe.`;
 
 const used = new Map();

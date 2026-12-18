@@ -80,6 +80,7 @@
     total: brl(pgTotalDe(a)), recebido: brl(pgRecebido(a)), whatsapp: a.phone || "",
     adicionais: adicionaisDe(a) ? adicionaisDe(a) + (a.addonsValor ? " (" + a.addonsValor + ")" : "") : "Nenhum",
     uso_de_imagem: a.usoImagem === "sim" ? "Autorizou" : a.usoImagem === "nao" ? "Não autorizou" : "Não informado (pedido antigo, antes da pergunta)",
+    selecao_fotos: a.selecaoFeitaEm ? "Escolheu em " + diaBR(a.selecaoFeitaEm) : a.selecaoEnviadaEm ? "Enviada em " + diaBR(a.selecaoEnviadaEm) + ", escolher até " + diaBR(a.selecaoPrazoAte) : "Seleção ainda não enviada",
     pet: !a.petLeva ? "Não informado (pedido antigo)" : a.petLeva === "sim" ? "Vai levar" + ([a.petRaca, a.petPorte].filter(Boolean).length ? " (" + [a.petRaca, a.petPorte].filter(Boolean).join(", porte ") + ")" : "") : "Não vai levar",
   });
 
@@ -98,6 +99,25 @@
       const l = ativos().filter(a => a.date >= ini && a.date <= fim).sort(ordem);
       // Poucas clientes no período (ex.: "hoje"): já mostra o botão de WhatsApp de cada uma.
       return { forModel: { de: diaBR(ini), ate: diaBR(fim), total: l.length, ensaios: l.slice(0, 60).map(resumo) }, ui: l.length <= 6 ? { links: botoesConversa(l, 6) } : null };
+    },
+    selecao_fotos() {
+      // Mesma regra da guia "Selecao de fotos": confirmado e ensaio ate hoje.
+      if (typeof selClientes !== "function") return { forModel: { erro: "guia indisponivel" } };
+      const hoje = hojeISO();
+      const NOME = { enviar: "Falta enviar a seleção", escolhendo: "Escolhendo (no prazo)", atrasada: "Atrasada (passou o prazo)", escolheu: "Já escolheu" };
+      const l = selClientes();
+      const conta = { enviar: 0, escolhendo: 0, atrasada: 0, escolheu: 0 };
+      const itens = l.map(a => {
+        const sit = selSituacao(a); conta[sit]++;
+        const resta = a.selecaoPrazoAte && !a.selecaoFeitaEm ? selDiasEntre(hoje, a.selecaoPrazoAte) : null;
+        return { cliente: a.name || "", ensaio: diaBR(a.date), pacote: a.package || "", status: NOME[sit],
+          selecao_enviada_em: a.selecaoEnviadaEm ? diaBR(a.selecaoEnviadaEm) : "—",
+          escolher_ate: a.selecaoPrazoAte ? diaBR(a.selecaoPrazoAte) : "—",
+          dias_restantes: resta, escolheu_em: a.selecaoFeitaEm ? diaBR(a.selecaoFeitaEm) : "—", whatsapp: a.phone || "" };
+      });
+      return { forModel: { prazo_padrao_dias: selPrazoDias(), ensaios_feitos: l.length,
+        falta_enviar: conta.enviar, escolhendo: conta.escolhendo, atrasadas: conta.atrasada, ja_escolheram: conta.escolheu,
+        clientes: itens.slice(0, 80) } };
     },
     pedidos_pendentes() {
       const l = (appointmentsCache || []).filter(a => a.status === "pendente").sort(ordem);
